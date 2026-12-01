@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "ProfileDirectoryEntry": {
+      "title": "Profile Directory Entry",
+      "description": "Maps an unguessable CareDose profile UUID to the owner's Auth UID and public ECDH key without any PII.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "pk": {
+          "type": "string",
+          "description": "Base64-encoded X.509 ECDH P-256 public key."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["ownerUid", "pk", "updatedAt"]
+    },
+    "PairRequest": {
+      "title": "Encrypted Pairing Request",
+      "description": "Handshake document holding an AES-GCM encrypted pairing request and dual 6-digit SAS confirmation flags.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "recipientUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "targetProfileId": { "type": "string" },
+        "guardianPublicKey": { "type": "string" },
+        "iv": { "type": "string" },
+        "ciphertext": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "VERIFYING", "PAIRED", "DECLINED", "REVOKED"]
+        },
+        "patientConfirmed": { "type": "boolean" },
+        "guardianConfirmed": { "type": "boolean" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "senderUid",
+        "recipientUid",
+        "memberUids",
+        "targetProfileId",
+        "guardianPublicKey",
+        "iv",
+        "ciphertext",
+        "status",
+        "patientConfirmed",
+        "guardianConfirmed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PairingChannel": {
+      "title": "Trusted E2EE Pairing Channel",
+      "description": "Active or revoked pairing record identified by a random unguessable pairingId.",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "guardianUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "patientPublicKey": { "type": "string" },
+        "guardianPublicKey": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PAIRED", "REVOKED"]
+        },
+        "revokedByUid": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "patientUid",
+        "guardianUid",
+        "memberUids",
+        "patientPublicKey",
+        "guardianPublicKey",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RelayMessage": {
+      "title": "Encrypted Relay Mailbox Packet",
+      "description": "Opaque AES-GCM ciphertext packet (alert, receipt, or acknowledgement) inside a pairing mailbox.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "iv": { "type": "string" },
+        "ciphertext": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["senderUid", "memberUids", "iv", "ciphertext", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profile_directory/{profileId}": {
+      "schema": { "$ref": "#/entities/ProfileDirectoryEntry" },
+      "description": "Opaque profile UUID to Firebase UID & ECDH public key directory (zero PII)."
+    },
+    "/pair_requests/{pairingId}": {
+      "schema": { "$ref": "#/entities/PairRequest" },
+      "description": "Encrypted pairing requests and mutual 6-digit SAS code confirmation."
+    },
+    "/pairings/{pairingId}": {
+      "schema": { "$ref": "#/entities/PairingChannel" },
+      "description": "Paired E2EE channels gated by mutual confirmation and revocable by either member."
+    },
+    "/pairings/{pairingId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RelayMessage" },
+      "description": "AES-GCM encrypted alerts, receipts, and acknowledgements."
+    }
+  }
+}
